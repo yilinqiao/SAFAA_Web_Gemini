@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SAFAA - Starleap Asian Female Association</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Noto+Sans+SC:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Poppins:wght@400;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- React & React DOM & React Router -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/history@5/umd/history.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-router@6.3.0/umd/react-router.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-router-dom@6.3.0/umd/react-router-dom.development.js" crossorigin></script>
+    
+    <!-- Babel for in-browser JSX compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+      html { scroll-behavior: smooth; }
+      body { font-family: 'Inter', 'Noto Sans SC', sans-serif; }
+      h1, h2, h3, h4 { font-family: 'Poppins', sans-serif; }
+      
+      /* Hide scrollbar for gallery but keep functionality */
+      .no-scrollbar::-webkit-scrollbar {
+          display: none;
+      }
+      .no-scrollbar {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+      }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-router-dom": "https://aistudiocdn.com/react-router-dom@^7.9.6",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/"
+  }
+}
+</script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { HashRouter, Routes, Route, Link, useLocation, useParams } = ReactRouterDOM;
+
+        // --- CONSTANTS & DATA ---
+
+        const COLORS = {
+          trust: {
+            teal: '#1AA3BB',
+            orange: '#FFB733',
+            navy: '#023047',
+            bg: '#FDFBF7', // Very light warm gray/white
+          },
+          vibrant: {
+            mint: '#39EABB',
+            yellow: '#FEE440',
+            black: '#000000',
+            bg: '#FFFFFF',
+          }
+        };
+
+        const NAV_LINKS = [
+          { labelEn: 'Home', labelCn: '首页', path: '/' },
+          { labelEn: 'Events', labelCn: '活动', path: '/events' },
+          { labelEn: 'About', labelCn: '关于', path: '/about' },
+        ];
+
+        const MOCK_EVENTS = [
+          {
+            id: '1',
+            title: 'National Leadership Summit',
+            date: 'Oct 15, 2023 • 09:00 AM',
+            location: 'ICC Sydney & Online',
+            shortDescription: 'Connecting 500+ Asian women leaders across Australia for a day of empowerment.',
+            fullDescription: `<p>Join us for our flagship annual summit. This year, we focus on "Breaking Boundaries".</p>
+            <p>Highlights:</p>
+            <ul class="list-disc pl-5 space-y-2 mt-2">
+              <li>Keynote speeches from industry leaders</li>
+              <li>Panel discussions on cross-cultural leadership</li>
+              <li>Networking gala dinner</li>
+            </ul>`,
+            imageUrl: 'https://picsum.photos/id/1015/800/500',
+            tags: ['Leadership', 'Summit', 'Sydney'],
+            status: 'upcoming',
+          },
+          {
+            id: '2',
+            title: 'Melbourne Charity Art Gala',
+            date: 'Oct 22, 2023 • 06:00 PM',
+            location: 'NGV Melbourne',
+            shortDescription: 'An elegant evening supporting female education initiatives.',
+            fullDescription: `<p>An elegant evening of art, music, and giving back. Celebrating the achievements of women in the arts.</p>`,
+            imageUrl: 'https://picsum.photos/id/104/800/500',
+            tags: ['Community', 'Art', 'Melbourne'],
+            status: 'upcoming',
+          },
+          {
+            id: '3',
+            title: 'Brisbane River Coffee Meetup',
+            date: 'Nov 05, 2023 • 10:30 AM',
+            location: 'South Bank, Brisbane',
+            shortDescription: 'Casual networking for new members in Queensland.',
+            fullDescription: `<p>New to the community? Come meet your local chapter leads and fellow members in a relaxed setting.</p>`,
+            imageUrl: 'https://picsum.photos/id/225/800/500',
+            tags: ['Social', 'Networking', 'Brisbane'],
+            status: 'upcoming',
+          },
+          {
+            id: '4',
+            title: 'Perth Coastal Walk',
+            date: 'Sep 10, 2023',
+            location: 'Cottesloe Beach, Perth',
+            shortDescription: 'Wellness walk connecting members in WA.',
+            fullDescription: 'A beautiful morning walk followed by brunch.',
+            imageUrl: 'https://picsum.photos/id/1049/800/500',
+            tags: ['Wellness', 'Outdoors', 'Perth'],
+            status: 'past',
+          }
+        ];
+
+        const IMAGES = {
+          heroTrust: 'https://picsum.photos/id/338/1600/900',
+          heroVibrant: 'https://picsum.photos/id/1059/1600/900',
+          about: 'https://picsum.photos/id/342/800/600',
+        };
+
+        // --- COMPONENTS ---
+
+        const ScrollToTop = () => {
+          const { pathname } = useLocation();
+          useEffect(() => {
+            window.scrollTo(0, 0);
+          }, [pathname]);
+          return null;
+        };
+
+        const ThemeSwitcher = ({ currentTheme, onToggle }) => {
+          return (
+            <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end space-y-2">
+              <div className="bg-black/80 text-white text-xs px-3 py-1 rounded-full mb-2 shadow-lg backdrop-blur-sm">
+                Select Style Preference
+              </div>
+              <div className="flex bg-white rounded-full shadow-2xl p-1 border border-gray-200">
+                <button
+                  onClick={() => onToggle('trust')}
+                  className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wide transition-all duration-300 ${
+                    currentTheme === 'trust'
+                      ? 'text-white shadow-md transform scale-105'
+                      : 'text-gray-400 hover:text-gray-600'
+                  }`}
+                  style={{ backgroundColor: currentTheme === 'trust' ? COLORS.trust.teal : 'transparent' }}
+                >
+                  Theme A: Trust
+                </button>
+                <button
+                  onClick={() => onToggle('vibrant')}
+                  className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wide transition-all duration-300 ${
+                    currentTheme === 'vibrant'
+                      ? 'text-black shadow-md transform scale-105'
+                      : 'text-gray-400 hover:text-gray-600'
+                  }`}
+                  style={{ backgroundColor: currentTheme === 'vibrant' ? COLORS.vibrant.mint : 'transparent' }}
+                >
+                  Theme B: Vibrant
+                </button>
+              </div>
+            </div>
+          );
+        };
+
+        const Navbar = ({ theme, lang, setLang }) => {
+          const [isOpen, setIsOpen] = useState(false);
+          const location = useLocation();
+          const isTrust = theme === 'trust';
+
+          const navStyle = {
+            backgroundColor: isTrust ? 'rgba(253, 251, 247, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+            borderBottom: isTrust ? `1px solid ${COLORS.trust.orange}20` : '1px solid #f3f4f6',
+          };
+
+          const linkClass = (isActive) => {
+            const base = "font-medium transition-colors duration-200 px-1 py-1 ";
+            if (isTrust) {
+              return base + (isActive ? `border-b-2 font-bold` : `opacity-70 hover:opacity-100`);
+            }
+            return base + (isActive ? `bg-[${COLORS.vibrant.yellow}] text-black font-bold` : `text-gray-600 hover:text-black`);
+          };
+
+          const activeLinkColor = isTrust ? COLORS.trust.navy : 'black';
+
+          return (
+            <nav className="fixed w-full z-40 transition-all duration-500 backdrop-blur-md" style={navStyle}>
+              {/* Top Bar */}
+              <div className={`h-8 flex items-center justify-end px-4 sm:px-8 text-xs font-bold tracking-wide ${isTrust ? 'bg-[#023047] text-white' : 'bg-black text-white'}`}>
+                 <div className="flex space-x-4">
+                    <span className="cursor-pointer hover:opacity-80">Volunteer</span>
+                    <span>|</span>
+                    <button 
+                      onClick={() => setLang('en')} 
+                      className={`${lang === 'en' ? 'underline' : 'opacity-60'} hover:opacity-100`}
+                    >
+                      EN
+                    </button>
+                    <span>/</span>
+                    <button 
+                      onClick={() => setLang('cn')} 
+                      className={`${lang === 'cn' ? 'underline' : 'opacity-60'} hover:opacity-100`}
+                    >
+                      中文
+                    </button>
+                 </div>
+              </div>
+
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="flex justify-between h-20 items-center">
+                  
+                  {/* Logo */}
+                  <Link to="/" className="flex items-center gap-2 group">
+                     <div className="relative w-10 h-10">
+                        <div 
+                          className="absolute inset-0 transform rotate-45" 
+                          style={{ backgroundColor: isTrust ? COLORS.trust.teal : COLORS.vibrant.mint }}
+                        ></div>
+                        <div 
+                          className="absolute inset-0 transform -rotate-12 scale-75" 
+                          style={{ backgroundColor: isTrust ? COLORS.trust.orange : COLORS.vibrant.yellow }}
+                        ></div>
+                     </div>
+                     
+                     <div className="flex flex-col">
+                       <span 
+                         className="text-3xl font-black leading-none tracking-tighter"
+                         style={{ color: isTrust ? COLORS.trust.navy : COLORS.vibrant.black }}
+                       >
+                         SAFAA
+                       </span>
+                       <span 
+                         className="text-[0.5rem] uppercase tracking-widest font-bold whitespace-nowrap"
+                         style={{ color: isTrust ? COLORS.trust.teal : 'gray' }}
+                       >
+                         Starleap Asian Female Assoc. Of Australia Inc
+                       </span>
+                     </div>
+                  </Link>
+
+                  {/* Desktop Menu */}
+                  <div className="hidden md:flex space-x-8 items-center">
+                    {NAV_LINKS.map((link) => (
+                      <Link
+                        key={link.path}
+                        to={link.path}
+                        className={linkClass(location.pathname === link.path)}
+                        style={{ 
+                          color: activeLinkColor,
+                          borderColor: isTrust && location.pathname === link.path ? COLORS.trust.orange : 'transparent' 
+                        }}
+                      >
+                        {lang === 'en' ? link.labelEn : link.labelCn}
+                      </Link>
+                    ))}
+                    <Link 
+                      to="/about"
+                      className={`px-6 py-2 rounded-full font-bold text-sm transition-all transform hover:-translate-y-0.5 shadow-md`}
+                      style={{
+                        backgroundColor: isTrust ? COLORS.trust.teal : COLORS.vibrant.black,
+                        color: 'white',
+                      }}
+                    >
+                      {lang === 'en' ? 'Join Us' : '加入我们'}
+                    </Link>
+                  </div>
+
+                  {/* Mobile Menu Button */}
+                  <div className="md:hidden">
+                    <button
+                      onClick={() => setIsOpen(!isOpen)}
+                      className="p-2 rounded-md focus:outline-none"
+                      style={{ color: isTrust ? COLORS.trust.navy : 'black' }}
+                    >
+                      <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        {isOpen ? (
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        ) : (
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                        )}
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Mobile Menu Dropdown */}
+              {isOpen && (
+                <div className="md:hidden absolute w-full shadow-lg border-b bg-white">
+                  <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                    {NAV_LINKS.map((link) => (
+                      <Link
+                        key={link.path}
+                        to={link.path}
+                        onClick={() => setIsOpen(false)}
+                        className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50"
+                      >
+                        {lang === 'en' ? link.labelEn : link.labelCn}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </nav>
+          );
+        };
+
+        const Footer = ({ theme, lang }) => {
+          const isTrust = theme === 'trust';
+          const footerStyle = {
+            backgroundColor: isTrust ? COLORS.trust.navy : 'black',
+            color: 'white',
+          };
+          const accentColor = isTrust ? COLORS.trust.orange : COLORS.vibrant.yellow;
+
+          return (
+            <footer className="py-16 transition-colors duration-500" style={footerStyle}>
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-12">
+                {/* Brand */}
+                <div className="col-span-1 md:col-span-2">
+                  <h3 className="text-2xl font-black mb-4 tracking-tighter" style={{ color: accentColor }}>
+                    SAFAA
+                  </h3>
+                  <p className="text-sm leading-relaxed max-w-sm opacity-80 mb-6">
+                    {lang === 'en' 
+                      ? 'Starleap Asian Female Association Of Australia Inc empowers Asian women to unlock their potential in the workplace, entrepreneurship, and personal lives.' 
+                      : 'Starleap 澳大利亚亚洲女性协会致力于赋能亚洲女性，释放其在职场、创业及个人生活中的潜能。'}
+                  </p>
+                  <div className="flex space-x-4 text-xs font-bold">
+                    <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 cursor-pointer">IG</div>
+                    <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 cursor-pointer">LI</div>
+                    <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 cursor-pointer">WC</div>
+                  </div>
+                </div>
+                
+                {/* Links */}
+                <div>
+                  <h4 className="text-sm font-bold uppercase tracking-wider mb-6 text-white/50">Organization</h4>
+                  <ul className="space-y-3 text-sm">
+                    <li><a href="#" className="hover:text-white transition-colors opacity-80 hover:opacity-100">About Us</a></li>
+                    <li><a href="#" className="hover:text-white transition-colors opacity-80 hover:opacity-100">Our Chapters (AU)</a></li>
+                    <li><a href="#" className="hover:text-white transition-colors opacity-80 hover:opacity-100">Committee</a></li>
+                    <li><a href="#" className="hover:text-white transition-colors opacity-80 hover:opacity-100">Contact</a></li>
+                  </ul>
+                </div>
+
+                {/* Support */}
+                <div>
+                  <h4 className="text-sm font-bold uppercase tracking-wider mb-6 text-white/50">Get Involved</h4>
+                  <p className="text-xs opacity-70 mb-4">
+                     Join our mission to create a supportive environment for professional growth.
+                  </p>
+                  <button 
+                    className="w-full py-3 text-sm font-bold uppercase tracking-wider text-black transition-transform hover:-translate-y-1"
+                    style={{ backgroundColor: accentColor }}
+                  >
+                    Become a Volunteer
+                  </button>
+                  <div className="mt-4 text-xs opacity-50">
+                    Non-Profit Organization
+                  </div>
+                </div>
+              </div>
+              <div className="max-w-7xl mx-auto px-4 mt-16 pt-8 border-t border-white/10 text-center text-xs opacity-40">
+                &copy; {new Date().getFullYear()} Starleap Asian Female Association Of Australia Inc. All rights reserved.
+              </div>
+            </footer>
+          );
+        };
+
+        // --- PAGES ---
+
+        const Home = ({ theme, lang }) => {
+          const isTrust = theme === 'trust';
+          const upcomingEvents = MOCK_EVENTS.filter(e => e.status === 'upcoming').slice(0, 3);
+
+          const content = {
+            hero: {
+              titleEn: 'Driven. Open-minded. Independent.',
+              titleCn: '积极进取 · 开放包容 · 独立自信',
+              subtitleEn: 'Empowering Asian women to unlock their potential in careers, entrepreneurship, and personal growth.',
+              subtitleCn: '赋能亚洲女性，助力职场进阶、创业发展与个人成长。',
+              ctaEn: 'Join Community',
+              ctaCn: '加入社群',
+              secondaryCtaEn: 'Our Vision',
+              secondaryCtaCn: '我们的愿景',
+            },
+            stats: [
+              { number: '2000+', label: 'Members' },
+              { number: '5', label: 'Major Cities' },
+              { number: '50+', label: 'Workshops/Yr' },
+              { number: 'AU/NZ', label: 'Wide Network' },
+            ]
+          };
+
+          const primaryColor = isTrust ? COLORS.trust.teal : COLORS.vibrant.mint;
+          const secondaryColor = isTrust ? COLORS.trust.orange : COLORS.vibrant.yellow;
+          const darkColor = isTrust ? COLORS.trust.navy : COLORS.vibrant.black;
+
+          return (
+            <div>
+              {/* Hero Section */}
+              <section className="relative h-[85vh] flex items-center justify-center overflow-hidden">
+                <div className="absolute inset-0">
+                  <img 
+                    src={isTrust ? IMAGES.heroTrust : IMAGES.heroVibrant} 
+                    alt="Hero" 
+                    className={`w-full h-full object-cover transition-transform duration-[20s] ease-linear scale-105 hover:scale-110`}
+                  />
+                  <div 
+                    className="absolute inset-0 opacity-80 mix-blend-multiply"
+                    style={{ backgroundColor: darkColor }}
+                  ></div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                </div>
+
+                <div className="relative z-10 text-center px-4 max-w-5xl mx-auto">
+                  <div className={`inline-block px-4 py-1 mb-6 rounded-full text-xs font-bold uppercase tracking-widest bg-white/20 backdrop-blur-sm text-white border border-white/30`}>
+                     Starleap Asian Female Association Of Australia Inc
+                  </div>
+                  <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
+                    {lang === 'en' ? content.hero.titleEn : content.hero.titleCn}
+                  </h1>
+                  <p className="text-lg md:text-2xl mb-10 max-w-2xl mx-auto text-gray-200 font-light leading-relaxed">
+                    {lang === 'en' ? content.hero.subtitleEn : content.hero.subtitleCn}
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                    <Link 
+                      to="/about" 
+                      className="px-8 py-4 rounded-md font-bold uppercase tracking-wide transition-all hover:scale-105 shadow-xl"
+                      style={{ backgroundColor: primaryColor, color: isTrust ? 'white' : 'black' }}
+                    >
+                      {lang === 'en' ? content.hero.ctaEn : content.hero.ctaCn}
+                    </Link>
+                    <Link 
+                      to="/about" 
+                      className="px-8 py-4 border-2 border-white text-white rounded-md font-bold uppercase tracking-wide hover:bg-white hover:text-black transition-all"
+                    >
+                      {lang === 'en' ? content.hero.secondaryCtaEn : content.hero.secondaryCtaCn}
+                    </Link>
+                  </div>
+                </div>
+              </section>
+
+              {/* Stats Bar */}
+              <section className="py-12 relative z-20 -mt-20 px-4">
+                <div className="max-w-6xl mx-auto bg-white shadow-2xl rounded-xl p-8 grid grid-cols-2 md:grid-cols-4 gap-8 text-center border-b-4" style={{ borderColor: secondaryColor }}>
+                  {content.stats.map((stat, index) => (
+                    <div key={index} className="flex flex-col items-center">
+                       <span className="text-4xl md:text-5xl font-black mb-2" style={{ color: darkColor }}>{stat.number}</span>
+                       <span className="text-xs uppercase tracking-widest text-gray-500 font-bold">{stat.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Highlights */}
+              <section className="py-24">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                  <div className="flex justify-between items-end mb-16">
+                    <div>
+                      <h2 className="text-3xl md:text-4xl font-bold mb-2" style={{ color: darkColor }}>
+                        {lang === 'en' ? 'Upcoming Events' : '近期活动'}
+                      </h2>
+                      <div className="h-2 w-24" style={{ backgroundColor: secondaryColor }}></div>
+                    </div>
+                    <Link to="/events" className="hidden md:block font-bold hover:underline" style={{ color: primaryColor }}>
+                       {lang === 'en' ? 'View All Events →' : '查看所有活动 →'}
+                    </Link>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    {upcomingEvents.map((event) => (
+                      <div key={event.id} className="group bg-white rounded-lg overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300">
+                        <div className="relative h-56 overflow-hidden">
+                          <img 
+                            src={event.imageUrl} 
+                            alt={event.title} 
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" 
+                          />
+                          <div className="absolute top-4 right-4 bg-white text-black text-xs font-bold px-3 py-1 uppercase rounded shadow-sm">
+                            {event.location.split(',')[0]}
+                          </div>
+                        </div>
+                        <div className="p-8">
+                          <div className="text-xs font-bold uppercase mb-2 opacity-70" style={{ color: darkColor }}>
+                            {event.date}
+                          </div>
+                          <h3 className="text-xl font-bold mb-3 leading-tight group-hover:text-opacity-80 transition-colors" style={{ color: darkColor }}>
+                            {event.title}
+                          </h3>
+                          <p className="text-gray-500 text-sm mb-6 line-clamp-2">
+                            {event.shortDescription}
+                          </p>
+                          <Link 
+                            to={`/events/${event.id}`} 
+                            className="text-sm font-bold uppercase tracking-wider border-b-2 pb-1 transition-all"
+                            style={{ 
+                              borderColor: secondaryColor,
+                              color: darkColor
+                            }}
+                          >
+                            Details
+                          </Link>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="text-center mt-12 md:hidden">
+                     <Link to="/events" className="font-bold" style={{ color: primaryColor }}>View all events &rarr;</Link>
+                  </div>
+                </div>
+              </section>
+
+              {/* Summary */}
+              <section className="py-24 text-white" style={{ backgroundColor: darkColor }}>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center gap-16">
+                  <div className="flex-1">
+                    <h2 className="text-3xl md:text-5xl font-bold mb-6">
+                      {lang === 'en' ? 'Achieve. Inspire. Connect.' : '成就 · 启迪 · 连接'}
+                    </h2>
+                     <p className="text-lg mb-6 leading-relaxed opacity-90">
+                       SAFAA is a non-profit organization dedicated to empowering Asian women. We cultivate an environment that nurtures personal growth, mutual support, and transformative connections.
+                     </p>
+                     <Link 
+                       to="/about" 
+                       className="inline-block px-8 py-3 rounded font-bold text-black shadow-lg hover:bg-opacity-90 transition-colors"
+                       style={{ backgroundColor: secondaryColor }}
+                     >
+                       {lang === 'en' ? 'Our Philosophy' : '我们的理念'}
+                     </Link>
+                  </div>
+                  <div className="flex-1 relative">
+                     <div className="absolute -inset-4 border-2 opacity-30 rounded-full" style={{ borderColor: secondaryColor }}></div>
+                     <img 
+                       src="https://picsum.photos/id/1011/800/800" 
+                       alt="Community" 
+                       className="w-full h-full object-cover rounded-full shadow-2xl relative z-10 aspect-square" 
+                     />
+                  </div>
+                </div>
+              </section>
+            </div>
+          );
+        };
+
+        const Events = ({ theme, lang }) => {
+          const [filter, setFilter] = useState('all');
+          const isTrust = theme === 'trust';
+
+          const filteredEvents = MOCK_EVENTS.filter(e => filter === 'all' || e.status === filter);
+          const darkColor = isTrust ? COLORS.trust.navy : COLORS.vibrant.black;
+          const accentColor = isTrust ? COLORS.trust.teal : COLORS.vibrant.mint;
+
+          return (
+            <div className="min-h-screen">
+              <div className="py-24 text-white" style={{ backgroundColor: darkColor }}>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                  <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tight mb-6">
+                    {lang === 'en' ? 'Events Calendar' : '活动日历'}
+                  </h1>
+                  <p className="max-w-2xl mx-auto text-lg opacity-80">
+                    {lang === 'en' 
+                     ? 'From Sydney workshops to Melbourne galas. Join us.' 
+                     : '从悉尼的工作坊到墨尔本的晚宴，加入我们。'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                {/* Filters */}
+                <div className="flex justify-center mb-12 space-x-2">
+                  {['all', 'upcoming', 'past'].map((f) => (
+                     <button 
+                       key={f}
+                       onClick={() => setFilter(f)} 
+                       className={`px-6 py-2 rounded-full uppercase text-xs font-bold tracking-wider transition-all border ${
+                         filter === f 
+                           ? 'text-white border-transparent' 
+                           : 'bg-transparent text-gray-500 border-gray-200 hover:border-gray-400'
+                       }`}
+                       style={{ backgroundColor: filter === f ? darkColor : 'transparent' }}
+                     >
+                       {f}
+                     </button>
+                  ))}
+                </div>
+
+                {/* Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                  {filteredEvents.map((event) => (
+                    <Link 
+                      to={`/events/${event.id}`} 
+                      key={event.id}
+                      className="group flex flex-col bg-white rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100"
+                    >
+                       <div className="aspect-w-16 aspect-h-9 h-64 overflow-hidden relative">
+                         <img 
+                           src={event.imageUrl} 
+                           alt={event.title} 
+                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
+                         />
+                         <div 
+                            className="absolute top-4 left-4 text-xs font-bold px-3 py-1 uppercase rounded text-white shadow-md"
+                            style={{ backgroundColor: accentColor }}
+                         >
+                           {event.status}
+                         </div>
+                       </div>
+                       
+                       <div className="p-6 flex-grow flex flex-col">
+                         <div className="flex items-center text-xs font-bold uppercase mb-3 opacity-60" style={{ color: darkColor }}>
+                            {event.date}
+                         </div>
+                         <h3 className="text-xl font-bold mb-3 leading-tight" style={{ color: darkColor }}>
+                           {event.title}
+                         </h3>
+                         <div className="mt-auto pt-4 flex items-center text-xs font-semibold text-gray-400 border-t border-gray-100">
+                            <span className="mr-2">📍</span> {event.location}
+                         </div>
+                       </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const EventDetail = ({ theme, lang }) => {
+          const { id } = useParams();
+          const event = MOCK_EVENTS.find(e => e.id === id);
+          const isTrust = theme === 'trust';
+
+          if (!event) return <div className="pt-32 text-center">Event not found</div>;
+
+          const galleryImages = [
+            `https://picsum.photos/seed/${event.id}1/400/300`,
+            `https://picsum.photos/seed/${event.id}2/400/300`,
+            `https://picsum.photos/seed/${event.id}3/400/300`,
+          ];
+
+          const primaryColor = isTrust ? COLORS.trust.teal : COLORS.vibrant.mint;
+          const secondaryColor = isTrust ? COLORS.trust.orange : COLORS.vibrant.yellow;
+          const darkColor = isTrust ? COLORS.trust.navy : COLORS.vibrant.black;
+
+          return (
+            <article className="min-h-screen pb-20">
+              <div className="relative h-[60vh]">
+                <img src={event.imageUrl} alt={event.title} className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent"></div>
+                
+                <div className="absolute bottom-0 left-0 w-full p-6 md:p-12 max-w-7xl mx-auto text-white">
+                  <Link to="/events" className="inline-block mb-6 text-sm font-bold uppercase tracking-wider hover:text-gray-300">
+                    &larr; {lang === 'en' ? 'Back to Events' : '返回活动列表'}
+                  </Link>
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    {event.tags.map(tag => (
+                      <span 
+                        key={tag} 
+                        className="px-3 py-1 text-xs font-bold uppercase tracking-wider text-black rounded"
+                        style={{ backgroundColor: secondaryColor }}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                  <h1 className="text-4xl md:text-6xl font-black uppercase leading-none mb-2">
+                    {event.title}
+                  </h1>
+                  <p className="text-xl md:text-2xl font-light opacity-90 max-w-3xl">
+                     {event.shortDescription}
+                  </p>
+                </div>
+              </div>
+
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 grid grid-cols-1 lg:grid-cols-3 gap-12">
+                {/* Main Content */}
+                <div className="lg:col-span-2">
+                   <div className="prose prose-lg max-w-none prose-headings:font-bold prose-headings:uppercase" style={{ color: '#333' }}>
+                      <div dangerouslySetInnerHTML={{ __html: event.fullDescription }} />
+                   </div>
+
+                   {/* Gallery */}
+                   <div className="mt-16">
+                     <h3 className="text-2xl font-bold uppercase mb-6" style={{ color: darkColor }}>
+                       {lang === 'en' ? 'Event Gallery' : '活动相册'}
+                     </h3>
+                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                       {galleryImages.map((img, idx) => (
+                         <img 
+                           key={idx} 
+                           src={img} 
+                           alt="Gallery" 
+                           className="w-full h-40 object-cover rounded hover:opacity-90 transition-opacity" 
+                         />
+                       ))}
+                     </div>
+                   </div>
+                </div>
+
+                {/* Sidebar */}
+                <div className="lg:col-span-1">
+                  <div className="sticky top-28 p-8 bg-white rounded-xl shadow-lg border-t-4" style={{ borderColor: primaryColor }}>
+                    <h3 className="text-xl font-bold uppercase mb-8" style={{ color: darkColor }}>
+                       {lang === 'en' ? 'Registration' : '报名详情'}
+                    </h3>
+                    
+                    <div className="space-y-6 mb-8">
+                      <div className="flex items-start">
+                        <span className="text-2xl mr-3">📅</span>
+                        <div>
+                          <label className="block text-xs font-bold uppercase text-gray-400">Date</label>
+                          <p className="font-bold text-gray-800">{event.date}</p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-start">
+                        <span className="text-2xl mr-3">📍</span>
+                        <div>
+                          <label className="block text-xs font-bold uppercase text-gray-400">Location</label>
+                          <p className="font-bold text-gray-800">{event.location}</p>
+                        </div>
+                      </div>
+                      
+                       <div className="flex items-start">
+                        <span className="text-2xl mr-3">💲</span>
+                        <div>
+                          <label className="block text-xs font-bold uppercase text-gray-400">Fee</label>
+                          <p className="font-bold text-gray-800">Members: Free / Public: $20</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button 
+                      className="w-full py-4 text-white font-bold uppercase tracking-widest rounded transition-transform hover:-translate-y-1 shadow-md"
+                      style={{ backgroundColor: darkColor }}
+                    >
+                      Register Now
+                    </button>
+                    <p className="text-xs text-center text-gray-400 mt-4">
+                       Secure your spot today.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </article>
+          );
+        };
+
+        const About = ({ theme, lang }) => {
+          const isTrust = theme === 'trust';
+          const darkColor = isTrust ? COLORS.trust.navy : COLORS.vibrant.black;
+          const accentColor = isTrust ? COLORS.trust.teal : COLORS.vibrant.mint;
+          const highlightColor = isTrust ? COLORS.trust.orange : COLORS.vibrant.yellow;
+
+          return (
+            <div>
+              <div className="py-32 text-center px-4 bg-gray-100 relative overflow-hidden">
+                <div className="absolute inset-0 opacity-10" style={{ backgroundColor: accentColor }}></div>
+                <div className="relative z-10">
+                    <h1 className="text-4xl md:text-6xl mb-6 font-black uppercase" style={{ color: darkColor }}>
+                    {lang === 'en' ? 'Who We Are' : '我们是谁'}
+                    </h1>
+                    <p className="max-w-3xl mx-auto text-lg text-gray-600">
+                     Starleap Asian Female Association Of Australia Inc.
+                    </p>
+                </div>
+              </div>
+
+              <div className="max-w-6xl mx-auto px-4 py-24">
+                {/* Mission */}
+                <div className="flex flex-col md:flex-row items-start gap-16 mb-24">
+                  <div className="w-full md:w-1/2 relative">
+                     <div className="absolute top-4 left-4 w-full h-full rounded-2xl opacity-20" style={{ backgroundColor: highlightColor }}></div>
+                     <img 
+                       src={IMAGES.about} 
+                       alt="Community Gathering" 
+                       className="w-full h-auto rounded-2xl shadow-xl relative z-10" 
+                     />
+                  </div>
+                  <div className="w-full md:w-1/2">
+                    <h2 className="text-3xl font-bold mb-6" style={{ color: darkColor }}>
+                      Our Mission
+                    </h2>
+                    <p className="mb-6 leading-relaxed text-gray-800 font-medium text-lg">
+                      To empower Asian women to unlock their potential and strengthen their presence in the workplace, entrepreneurship, and personal lives.
+                    </p>
+                    <p className="mb-6 leading-relaxed text-gray-600">
+                      Through impactful networking events, hands-on workshops, and collaborative discussions, we cultivate an environment that nurtures personal growth, mutual support, and transformative connections. 
+                    </p>
+                    <p className="mb-8 leading-relaxed text-gray-600">
+                      We aim to create opportunities that encourage members to pursue personal development, break free from echo chambers, and embrace diverse perspectives.
+                    </p>
+                    <div className="flex gap-4">
+                         <div className="px-4 py-2 bg-gray-100 rounded text-sm font-bold text-gray-600">#Professional</div>
+                         <div className="px-4 py-2 bg-gray-100 rounded text-sm font-bold text-gray-600">#Driven</div>
+                         <div className="px-4 py-2 bg-gray-100 rounded text-sm font-bold text-gray-600">#Independent</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Vision */}
+                <div className="mb-24">
+                  <div className="text-center mb-12">
+                     <h2 className="text-3xl font-bold mb-4" style={{ color: darkColor }}>Our Impact Vision</h2>
+                     <div className="w-20 h-1 mx-auto" style={{ backgroundColor: highlightColor }}></div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                     <div className="p-8 bg-gray-50 rounded-xl hover:shadow-lg transition-shadow">
+                       <div className="text-4xl mb-4">🚀</div>
+                       <h3 className="text-xl font-bold mb-3" style={{ color: darkColor }}>Increased Representation</h3>
+                       <p className="text-gray-600">We envision more Asian women stepping into leadership roles across various sectors, leading with confidence and purpose.</p>
+                     </div>
+                     <div className="p-8 bg-gray-50 rounded-xl hover:shadow-lg transition-shadow">
+                       <div className="text-4xl mb-4">💼</div>
+                       <h3 className="text-xl font-bold mb-3" style={{ color: darkColor }}>Successful Entrepreneurs</h3>
+                       <p className="text-gray-600">We strive to inspire members to launch and grow businesses, driving innovation and creating new market opportunities.</p>
+                     </div>
+                     <div className="p-8 bg-gray-50 rounded-xl hover:shadow-lg transition-shadow">
+                       <div className="text-4xl mb-4">✨</div>
+                       <h3 className="text-xl font-bold mb-3" style={{ color: darkColor }}>Enhanced Confidence</h3>
+                       <p className="text-gray-600">Our members will strengthen their decision-making abilities, emotional resilience, and self-confidence.</p>
+                     </div>
+                  </div>
+                </div>
+
+                {/* Philosophy */}
+                <div className="bg-white rounded-2xl p-8 md:p-12 border border-gray-100 shadow-xl">
+                   <h2 className="text-2xl font-bold mb-8 text-center" style={{ color: darkColor }}>
+                     Our Philosophy: Real World Achievement
+                   </h2>
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                      <div>
+                        <h3 className="text-lg font-bold mb-4 flex items-center">
+                          <span className="w-2 h-2 rounded-full mr-2" style={{ backgroundColor: accentColor }}></span>
+                          Target Audience
+                        </h3>
+                        <ul className="space-y-3 text-gray-600">
+                          <li>• Professional women and entrepreneurs</li>
+                          <li>• Asian women in Australia/New Zealand (Mandarin/Cantonese)</li>
+                          <li>• Those focused on self-improvement and career growth</li>
+                        </ul>
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-bold mb-4 flex items-center">
+                          <span className="w-2 h-2 rounded-full mr-2" style={{ backgroundColor: accentColor }}></span>
+                          Core Values
+                        </h3>
+                        <p className="text-gray-600 mb-4">
+                          We focus on achieving tangible results and self-validation in the real world.
+                        </p>
+                        <p className="text-gray-500 text-sm italic">
+                           We encourage gender blindness in professional settings—focusing on competence rather than gender opposition. We reject victim mentalities and embrace strength.
+                        </p>
+                      </div>
+                   </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        // --- MAIN APP ---
+
+        const App = () => {
+          const [theme, setTheme] = useState('trust');
+          const [lang, setLang] = useState('en');
+
+          return (
+            <HashRouter>
+              <ScrollToTop />
+              <div 
+                className="min-h-screen transition-colors duration-500 ease-in-out font-sans"
+                style={{ 
+                  backgroundColor: theme === 'trust' ? COLORS.trust.bg : COLORS.vibrant.bg,
+                  color: theme === 'trust' ? COLORS.trust.navy : COLORS.vibrant.black
+                }}
+              >
+                <Navbar theme={theme} lang={lang} setLang={setLang} />
+                
+                <main className="pt-20 min-h-[calc(100vh-300px)]">
+                  <Routes>
+                    <Route path="/" element={<Home theme={theme} lang={lang} />} />
+                    <Route path="/events" element={<Events theme={theme} lang={lang} />} />
+                    <Route path="/events/:id" element={<EventDetail theme={theme} lang={lang} />} />
+                    <Route path="/about" element={<About theme={theme} lang={lang} />} />
+                  </Routes>
+                </main>
+
+                <Footer theme={theme} lang={lang} />
+                
+                <ThemeSwitcher currentTheme={theme} onToggle={setTheme} />
+              </div>
+            </HashRouter>
+          );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
